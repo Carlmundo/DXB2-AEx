@@ -21,7 +21,7 @@ static std::string LF(std::string text) {
 static void CheckDefaults(const AexConfig& config) {
   Require(!config.skipLongbow&&!config.noScreenTransition&&!config.holdClickFire&&
     !config.launchAngle&&!config.rehabMode&&!config.log&&config.disableDangerousLua&&
-    config.disableAchievementReset&&config.filterScores&&config.checkForUpdates,"Incorrect requested defaults");
+    config.disableAchievementReset&&config.filterScores&&config.checkForUpdates&&config.dpiAware,"Incorrect requested defaults");
 }
 
 int wmain(int argc,wchar_t** argv) {

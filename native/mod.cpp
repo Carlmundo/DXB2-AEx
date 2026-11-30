@@ -4,6 +4,7 @@
 #include "geometry.hpp"
 #include "save-format.hpp"
 #include "config.hpp"
+#include "dpi-aware.hpp"
 #include "skip-longbow.hpp"
 #include "screen-transition.hpp"
 #include "dangerous-lua.hpp"
@@ -181,6 +182,7 @@ BOOL WINAPI DllMain(HINSTANCE instance,DWORD reason,LPVOID) {
     const uint8_t versionQuery[]={0xe8,0x89,0x78,0x03,0x00};
     if(std::memcmp(gGame+0x85b08,versionQuery,sizeof(versionQuery)))throw std::runtime_error("Unexpected menu version query");
     if(config.disableAchievementReset)VerifyNostatSoundOnly(gGame);
+    if(config.dpiAware)dpi_aware::Verify(gGame);
     if(config.skipLongbow)VerifySkipLongbow(gGame);
     if(config.noScreenTransition)VerifyNoScreenTransition(gGame);
     if(config.disableDangerousLua)VerifyDisableDangerousLua(gGame);
@@ -201,6 +203,7 @@ BOOL WINAPI DllMain(HINSTANCE instance,DWORD reason,LPVOID) {
     const bool fixMusic=audioPathLength&&audioPathLength<MAX_PATH&&music_volume::VerifiedAudio(audioPath);
     if(fixMusic)music_volume::Verify(gGame,audio);
     if(config.disableAchievementReset)InstallNostatSoundOnly(gGame);
+    if(config.dpiAware)dpi_aware::Install(gGame,&Log);
     ApplyGridPatches(gGame);
     ReplaceCall(0x85b08,reinterpret_cast<void*>(&MenuVersion),0xbd396);
     ReplaceCall(0x55e56,reinterpret_cast<void*>(&DecodeBoard),0xab8c0);
