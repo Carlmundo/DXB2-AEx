@@ -316,7 +316,7 @@ static void* __fastcall CopyBoard(void* destination,void*,void* source) {
 static void __cdecl Dirty(int x,int y) {
   ++gDraws;gTouched[x*20+y]=true;
   auto* cell=falling_tests::Cell(falling_tests::gStorage,gLayer,x,y);
-  if(gCheckReveal&&gDefinitions[cell[1]*9]!=9)
+  if(gCheckReveal&&gDefinitions[cell[1]*9]!=7&&gDefinitions[cell[1]*9]!=9)
     Require(!(cell[2]&2),"Multiply redraw observed a hidden replacement brick");
 }
 static __declspec(naked) void Execute() {
@@ -359,15 +359,16 @@ static void Multiply() {
   Require(At<int>(0x1a7124)==123&&At<int>(0x1a712c)==7&&gScores==0,"Multiply changed hit/destruction accounting");
   Require(gDraws>0,"Multiply did not update any neighbours");
 }
-static void PrepareSwitches(int width,int stride,int layer,int x,int y,bool hidden) {
+static void PrepareProtected(int width,int stride,int layer,int x,int y,bool hidden,int brickType) {
   PrepareMultiply(width,stride,layer,x,y,hidden);
-  gDefinitions[3*9]=gDefinitions[8*9]=9;
+  gDefinitions[3*9]=gDefinitions[8*9]=brickType;
   for(int col=x-1;col<=x+1;col++)for(int row=y-1;row<=y+1;row++) {
     if(col<0||col>=width||row<0||row>=20||(col==x&&row==y))continue;
     auto* cell=falling_tests::Cell(falling_tests::gStorage,layer,col,row);
-    // Different IDs for switches, plus ID 9 with a normal definition, catch
+    // Different IDs for protected bricks, plus normal IDs 7 and 9, catch
     // accidental checks of the ID rather than the brick definition's type.
-    cell[1]=(col+row)%3==0?9:(col+row)%3==1?3:8;
+    const int ids[]={9,7,3,8};
+    cell[1]=ids[(col+row)%4];
   }
 }
 static void ReproduceOriginal() {
@@ -378,11 +379,13 @@ static void ReproduceOriginal() {
   auto* overwritten=falling_tests::Cell(falling_tests::gStorage,0,6,6);
   Require(overwritten[1]==2&&(overwritten[2]&2),"Original hidden Multiply Exploding replacement bug not reproduced");
   std::puts("PASS: original Multiply Exploding leaves replacement exploding bricks hidden");
-  PrepareSwitches(26,0x2094,0,5,6,true);
-  Require(falling_tests::Cell(falling_tests::gStorage,0,4,6)[1]==3,"Switch fixture has the wrong ID");
-  Multiply();
-  Require(falling_tests::Cell(falling_tests::gStorage,0,4,6)[1]==2,"Original switch conversion bug not reproduced");
-  std::puts("PASS: original Multiply Exploding replaces a type-9 switch brick");
+  for(int brickType:{7,9}) {
+    PrepareProtected(26,0x2094,0,5,6,true,brickType);
+    Require(falling_tests::Cell(falling_tests::gStorage,0,4,6)[1]==3,"Protected-brick fixture has the wrong ID");
+    Multiply();
+    Require(falling_tests::Cell(falling_tests::gStorage,0,4,6)[1]==2,"Original protected-brick conversion bug not reproduced");
+  }
+  std::puts("PASS: original Multiply Exploding replaces type-7 permanent and type-9 switch bricks");
 }
 static void CaptureReferences() {
   JumpTo(gBase,0x84ee0,reinterpret_cast<void*>(&Dirty));
@@ -409,31 +412,32 @@ static void RunPatched() {
   gCheckReveal=false;
   std::printf("PASS: %zu native Multiply Exploding cases; replacements visible before redraw, native placement preserved across widths, layers, edges and repeated pickups\n",index);
 }
-static void RunSwitches() {
+static void RunProtected() {
   gCheckReveal=true;int cases=0;
+  for(int brickType:{7,9})
   for(int width:{20,26,37})for(int layer:{0,1,2})for(int x:{0,width/2,width-1})for(int y:{0,10,19})for(bool hidden:{false,true}) {
-    PrepareSwitches(width,0x2e54,layer,x,y,hidden);
+    PrepareProtected(width,0x2e54,layer,x,y,hidden,brickType);
     auto expected=falling_tests::gStorage;
     for(int col=x-1;col<=x+1;col++)for(int row=y-1;row<=y+1;row++) {
       if(col<0||col>=width||row<0||row>=20)continue;
       auto* cell=falling_tests::Cell(expected,layer,col,row);
-      if(gDefinitions[cell[1]*9]==9)continue;
+      if(gDefinitions[cell[1]*9]==7||gDefinitions[cell[1]*9]==9)continue;
       cell[1]=2;cell[2]&=~2u;
     }
     Multiply();
-    Require(falling_tests::gStorage==expected,"Multiply did not preserve switches while converting eligible neighbours");
+    Require(falling_tests::gStorage==expected,"Multiply did not preserve permanent/switch bricks while converting eligible neighbours");
     for(int step=0;step<2;step++) {
       Multiply();
       for(int col=0;col<width;col++)for(int row=0;row<20;row++) {
         auto* before=falling_tests::Cell(expected,layer,col,row);
-        if(gDefinitions[before[1]*9]==9)
-          Require(!std::memcmp(before,falling_tests::Cell(falling_tests::gStorage,layer,col,row),16),"Repeated Multiply changed switch ID, flags or metadata");
+        if(gDefinitions[before[1]*9]==7||gDefinitions[before[1]*9]==9)
+          Require(!std::memcmp(before,falling_tests::Cell(falling_tests::gStorage,layer,col,row),16),"Repeated Multiply changed permanent/switch brick ID, flags or metadata");
       }
     }
     ++cases;
   }
   gCheckReveal=false;
-  std::printf("PASS: %d switch neighbourhoods across widths, layers, edges and hidden states; switch IDs, flags and metadata survive repeated Multiply pickups, normal ID 9 still converts\n",cases);
+  std::printf("PASS: %d permanent/switch neighbourhoods across widths, layers, edges and hidden states; protected IDs, flags and metadata survive repeated Multiply pickups, normal IDs 7 and 9 still convert\n",cases);
 }
 }
 
@@ -522,7 +526,7 @@ int wmain(int argc,wchar_t** argv) {
     falling_tests::RunPatched();
     zap_tests::RunPatched();
     multiply_tests::RunPatched();
-    multiply_tests::RunSwitches();
+    multiply_tests::RunProtected();
     return 0;
   }catch(const std::exception& error){std::fprintf(stderr,"FAIL: %s\n",error.what());return 1;}
 }

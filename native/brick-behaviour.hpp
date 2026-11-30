@@ -42,9 +42,12 @@ inline bool __fastcall MultiplyBrick(void* boardset,void*,int x,int y,int id,int
   using GetCell=uint32_t* (__thiscall*)(void*,int,int,int);
   auto* cell=reinterpret_cast<GetCell>(game+0x85890)(boardset,x,y,layer);
   using BrickType=int (__thiscall*)(void*,int);
-  // Preserve switch bricks, including their flags and script metadata. The
-  // definition's type identifies a switch; its board-specific ID can vary.
-  if(cell[1]&&reinterpret_cast<BrickType>(game+0x858f0)(boardset,cell[1])==9)return false;
+  // Preserve permanent and switch bricks, including their flags and metadata.
+  // Definition types identify them; their board-specific IDs can vary.
+  if(cell[1]) {
+    const auto type=reinterpret_cast<BrickType>(game+0x858f0)(boardset,cell[1]);
+    if(type==7||type==9)return false;
+  }
   // Multiply Exploding replaces the brick ID but leaves the destination's
   // flags in place. Its new exploding brick must not inherit invisibility.
   cell[2]&=~2u;
