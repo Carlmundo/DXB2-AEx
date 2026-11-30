@@ -36,11 +36,12 @@ Windows users can ignore the next additional steps.
 		- were not revealed by Zap Bricks
 		- stayed hidden when changed to an exploding brick by Expand
 	- Reflected laser shots permanently using up ammo after hitting permanent bricks with Thru Brick (under Classic Rules)
-	- Switch bricks being converted into exploding bricks by Expand
+	- Switch and permanent bricks being converted into exploding bricks by Expand
 	- Charms spawning inside sealed permanent brick enclosures
 	- Custom brick and background replacements loading when Community Content is disabled
 	- Corrupt/unreadable boardset files causing the game to close
 		- Now shows an error listing the unreadable files, skips them, and loads the remaining boardsets.
+	- Blurry text with Windows DPI scaling
 
 You can enable and disable options in `aex.cfg`.
 
