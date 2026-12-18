@@ -60,16 +60,25 @@ static void Run(uint8_t* base) {
     Make(14,1,"Board Pack 3","Third pack local"),
     Make(15,2,"Board Pack 3","Third pack Workshop",1),
     Make(16,1,"Memorial Pack","Memorial local"),
-    Make(17,2,"Memorial Pack","Memorial Workshop",1)};
-  const auto previousPack=Make(18,2,"30 Years of DX-Ball","30 Years of DX-Ball");
+    Make(17,2,"Memorial Pack","Memorial Workshop",1),
+    Make(18,1,"Rival Ball Freeware","Freeware local"),
+    Make(19,2,"Rival Ball Freeware","Freeware Workshop",1),
+    Make(20,1,"Rival Ball Series 1","Series 1 local"),
+    Make(21,2,"Rival Ball Series 1","Series 1 Workshop",1),
+    Make(22,1,"Rival Ball Series 2","Series 2 local"),
+    Make(23,2,"Rival Ball Series 2","Series 2 Workshop",1),
+    Make(24,1,"Super DX-Ball","Super DX-Ball local"),
+    Make(25,2,"Super DX-Ball","Super DX-Ball Workshop",1)};
+  const auto previousPack=Make(0,2,"30 Years of DX-Ball","30 Years of DX-Ball");
   Require(!Selected(previousPack),"Previous whitelist Pack still selected");
   Require(Selected(rows[0])&&Selected(rows[2])&&Selected(rows[10]),"Whitelisted Workshop and local Documents boardsets must be selected");
-  const auto unknownSource=Make(19,3,"Board Pack 1","Unknown source");
+  const auto unknownSource=Make(0,3,"Board Pack 1","Unknown source");
   Require(!Selected(unknownSource),"Unknown source category matched the whitelist");
   for(size_t i=0;i<rows.size();i++)if(i!=0&&i!=2&&i<10)
     Require(!Selected(rows[i]),"Title, partial Pack name, or official source matched the whitelist");
   for(size_t i=10;i<rows.size();i++)Require(Selected(rows[i]),"Whitelisted Pack was not selected");
-  for(const auto* pack:{"Board Pack 1 Extra","Board Pack 2 Extra","Board Pack 3 Extra","Memorial Pack Extra","board pack 1","Board Pack 2 ","Memorial"})
+  for(const auto* pack:{"Board Pack 1 Extra","Board Pack 2 Extra","Board Pack 3 Extra","Memorial Pack Extra","board pack 1","Board Pack 2 ","Memorial",
+                        "Rival Ball","Rival Ball Freeware Extra","Rival Ball Series 10","Rival Ball Series 2 ","Super DX-Ball Extra"})
     for(int source:{1,2})Require(!Selected(Make(0,source,pack,"Unrelated title")),"Non-exact Pack matched the whitelist");
   for(const auto& a:rows)for(const auto& b:rows) {
     if(!Selected(a)&&!Selected(b))Require(Less(a,b)==native(&a,&b),"Unrelated native order changed");
@@ -83,13 +92,14 @@ static void Run(uint8_t* base) {
   auto target=base+0x983fc+*reinterpret_cast<int32_t*>(base+0x983f8);
   Require(target==reinterpret_cast<uint8_t*>(&Sort),"Hook has incorrect destination");
   reinterpret_cast<void (__cdecl*)(Row*,Row*,int,void*)>(target)(rows.data(),rows.data()+rows.size(),static_cast<int>(rows.size()),nullptr);
-  const int expected[]={5,3,4,11,1,8,12,13,14,15,16,17,2,6,10,7,9};
+  const int expected[]={5,3,4,11,1,8,12,13,14,15,16,17,2,18,19,20,21,22,23,24,25,6,10,7,9};
+  Require(rows.size()==std::size(expected),"Unexpected row count");
   for(size_t i=0;i<rows.size();i++) {
     Require(Number(rows[i],0x94)==expected[i],"Unexpected mixed order");
     const auto id=Number(rows[i],0x94);
     Require(std::memcmp(&rows[i],&original[id-1],sizeof(Row))==0,"Native row data or source identity changed");
   }
-  std::puts("PASS: 289 native comparator pairs; all four Packs include Workshop and Documents entries; exact Pack matching; native row bytes, source flags and within-pack order preserved; guarded hook installation.");
+  std::printf("PASS: %zu native comparator pairs; exact Pack matching for Workshop and Documents; native row bytes, source flags and within-pack order preserved; guarded hook installation.\n",rows.size()*rows.size());
   // Exercise a longer list with inline and heap strings, repeats, and no target.
   std::vector<Row> large;for(int i=0;i<150;i++)large.push_back(Make(i,i%3,i%2?"Short":"Long group title for heap storage",i%2?"Inline":"A longer unrelated board title",150-i));
   auto expectedLarge=large;

@@ -164,7 +164,8 @@ struct Row {std::array<uint8_t,0xa0> bytes;};
 static_assert(sizeof(Row)==0xa0);
 inline constexpr uint32_t kSortCall=0x983f7,kNativeSort=0x93dc0;
 inline constexpr const char* kLocalOrderPacks[]={
-  "Board Pack 1","Board Pack 2","Board Pack 3","Classic Pack","Memorial Pack"
+  "Board Pack 1","Board Pack 2","Board Pack 3","Classic Pack","Memorial Pack",
+  "Rival Ball Freeware","Rival Ball Series 1","Rival Ball Series 2","Super DX-Ball"
 };
 inline int Number(const Row& row,size_t offset) noexcept {
   int value;std::memcpy(&value,row.bytes.data()+offset,4);return value;
